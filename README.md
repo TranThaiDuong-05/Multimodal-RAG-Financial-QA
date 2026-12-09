@@ -1,24 +1,54 @@
-# Ứng dụng Multimodal RAG trong Hỏi đáp Tài liệu Tài chính
+# Multimodal RAG for Financial Document Question Answering
 
-Tiểu luận cuối kỳ học phần **Nhập môn Học máy (2026IE46)** – Trường Đại học Quy Nhơn.
+**Final Term Project** – Course: **Introduction to Machine Learning (2026IE46)**  
+**Institution:** Quy Nhon University (QNU)  
+**Instructor:** Dr. Le Quang Hung
 
-## 1. Giới thiệu đề tài
-Tiểu luận xây dựng hệ thống **Multimodal RAG (Retrieval-Augmented Generation)** phục vụ truy vấn và phân tích dữ liệu tài chính – tín dụng quy mô lớn kết hợp kiểm chứng đa phương thức:
-* **Tầng định tuyến ý định (ML Router):** Sử dụng TF-IDF kết hợp các mô hình Học máy (`Logistic Regression`, `SVM`, `Multinomial Naïve Bayes`) và đối chứng với mạng Deep Learning (`LSTM`) để phân loại truy vấn người dùng và kích hoạt cơ chế **Chống ảo giác (Anti-Hallucination Guardrail)** khi câu hỏi nằm ngoài phạm vi tri thức.
-* **Truy xuất & Trực quan hóa dữ liệu:** Truy xuất ngữ cảnh schema tài chính và tổng hợp số liệu trực tiếp từ cơ sở dữ liệu thực tế, đồng thời sinh biểu đồ phân tích kép.
-* **Kiểm chứng đa phương thức (Multimodal Grounding):** Sử dụng mô hình **CLIP (`openai/clip-vit-base-patch32`)** để tính độ tương đồng Cosine $\text{sim}(I, T)$ giữa hình ảnh biểu đồ sinh ra và mô tả ngữ nghĩa nhằm đảm bảo tính nhất quán đa phương thức.
+---
 
-## 2. Cấu trúc dự án
+## 1. Overview & Motivation
+Financial and credit risk datasets typically contain hundreds of thousands of tabular records paired with complex domain schemas and analytical visualizations. Standard Large Language Models (LLMs) or text-only Retrieval-Augmented Generation (RAG) pipelines frequently suffer from **hallucination** when answering out-of-scope queries and lack cross-modal verification between generated charts and textual explanations.
+
+This project implements an end-to-end **Multimodal RAG (Retrieval-Augmented Generation)** system for large-scale financial and credit risk question answering, featuring:
+1. **Intent Routing & Anti-Hallucination Guardrail:** A supervised Machine Learning router (`TF-IDF` + `Logistic Regression`, `Linear SVM`, `Multinomial Naïve Bayes`) benchmarked against a Deep Learning baseline (`PyTorch LSTM`) to classify user intents (`income`, `risk`, `occupation`, `out_of_scope`) and reject out-of-domain queries before generation.
+2. **Schema-Aware Retrieval & Statistical Synthesis:** Grounded retrieval over the financial database schema (`application_data.csv`), dynamically computing aggregated metrics and generating dual analytical visualizations (bar charts & distribution plots).
+3. **Multimodal Grounding Verification via CLIP:** Uses OpenAI's **CLIP (`openai/clip-vit-base-patch32`)** to compute the cosine similarity between the generated visual chart $I$ and the synthesized textual answer $T$, ensuring cross-modal semantic consistency.
+4. **Interactive Web Deployment:** Built with **Gradio Blocks** (`deploy_app/app.py`) for real-time querying, model switching, chart rendering, and CLIP alignment inspection.
+
+---
+
+## 2. System Architecture & Methodology
 
 ```text
-Multimodal-RAG-Financial-QA/
-├── deploy_app/
-│   └── app.py              # Giao diện web tương tác Gradio Blocks
-├── config.py               # Cấu hình tham số mô hình, siêu tham số & tri thức Schema
-├── data_loader.py          # Nạp dữ liệu CSV, tự động tải từ Releases, chia Train/Test & TF-IDF
-├── model_module.py         # Định nghĩa mô hình CLIP, kiến trúc LSTM và các bộ phân loại ML
-├── trainer_module.py       # Huấn luyện các mô hình định tuyến ML và mô hình đối chứng LSTM
-├── evaluate_module.py      # Đánh giá Accuracy, Classification Report, Confusion Matrix & biểu đồ so sánh
-├── inference_module.py     # Luồng xử lý Multimodal RAG, chống ảo giác & sinh biểu đồ trực quan
-├── main.py                 # File điều phối chính toàn bộ hệ thống
-└── requirements.txt        # Danh sách thư viện phụ thuộc
+User Query (Natural Language)
+       │
+       ▼
+┌─────────────────────────────────────────┐
+│  1. Intent Router (TF-IDF + ML / LSTM)  │
+│  Classes: income | risk | occupation |  │
+│           out_of_scope                  │
+└──────┬──────────────────────────┬───────┘
+       │ (out_of_scope)           │ (In-Domain)
+       ▼                          ▼
+┌─────────────────────┐  ┌───────────────────────────────────────┐
+│ Anti-Hallucination  │  │  2. Financial Data & Schema Retriever │
+│ Guardrail Response  │  │  Aggregates metrics from 307,511 rows │
+└─────────────────────┘  └──────────────────┬────────────────────┘
+                                            │
+                         ┌──────────────────┴────────────────────┐
+                         ▼                                       ▼
+          ┌─────────────────────────────┐         ┌─────────────────────────────┐
+          │ 3a. Textual Answer & Stats  │         │ 3b. Dual Analytical Charts  │
+          └──────────────┬──────────────┘         └──────────────┬──────────────┘
+                         │                                       │
+                         └──────────────────┬────────────────────┘
+                                            ▼
+                         ┌───────────────────────────────────────┐
+                         │ 4. Multimodal Grounding (CLIP ViT-B32)│
+                         │    Cosine Similarity: sim(I, T)       │
+                         └──────────────────┬────────────────────┘
+                                            │
+                                            ▼
+                         ┌───────────────────────────────────────┐
+                         │ 5. Gradio Web Interface               │
+                         └───────────────────────────────────────┘
