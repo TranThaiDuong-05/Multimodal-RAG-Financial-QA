@@ -1,8 +1,14 @@
+import os
+import urllib.request
 import pandas as pd
 import torch
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
 import config
+
+DATASET_RELEASE_URL = (
+    "https://github.com/TranThaiDuong-05/Multimodal-RAG-Financial-QA/releases/download/v1.0/application_data.csv"
+)
 
 TRAINING_QUERIES = [
     # Nhóm 1: Nguồn thu nhập & Hạn mức vay (income)
@@ -64,7 +70,15 @@ TRAINING_QUERIES = [
 
 
 def load_financial_dataset(filepath=config.DATA_PATH):
-    """Nạp cơ sở dữ liệu tài chính quy mô lớn từ file CSV."""
+    """Nạp cơ sở dữ liệu tài chính quy mô lớn từ file CSV (tự động tải từ GitHub Release nếu chưa có)."""
+    if not os.path.exists(filepath):
+        try:
+            print("⏳ Chưa có dữ liệu cục bộ, đang tự động tải application_data.csv từ GitHub Releases...")
+            urllib.request.urlretrieve(DATASET_RELEASE_URL, filepath)
+            print("✅ Tải dữ liệu hoàn tất!")
+        except Exception as e:
+            print(f"⚠️ Không thể tự động tải dữ liệu: {e}")
+
     try:
         df = pd.read_csv(filepath)
         print(f"✅ Đã nạp thành công cơ sở dữ liệu: {df.shape[0]:,} dòng × {df.shape[1]} cột.")

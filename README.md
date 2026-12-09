@@ -15,7 +15,7 @@ Multimodal-RAG-Financial-QA/
 ├── deploy_app/
 │   └── app.py              # Giao diện web tương tác Gradio Blocks
 ├── config.py               # Cấu hình tham số mô hình, siêu tham số & tri thức Schema
-├── data_loader.py          # Nạp dữ liệu CSV, chia tập Train/Test và mã hóa đặc trưng
+├── data_loader.py          # Nạp dữ liệu CSV, tự động tải từ Releases, chia Train/Test & TF-IDF
 ├── model_module.py         # Định nghĩa mô hình CLIP, kiến trúc LSTM và các bộ phân loại ML
 ├── trainer_module.py       # Huấn luyện các mô hình định tuyến ML và mô hình đối chứng LSTM
 ├── evaluate_module.py      # Đánh giá Accuracy, Classification Report, Confusion Matrix & biểu đồ so sánh
